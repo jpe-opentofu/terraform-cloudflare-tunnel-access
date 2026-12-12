@@ -1,0 +1,112 @@
+mock_provider "cloudflare" {}
+
+run "tunnel_config_has_catch_all" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      application = {
+        hostname       = "app.example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name = "Example operators"
+            include = {
+              groups = ["example-group"]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[1].service == "http_status:404"
+    error_message = "The last ingress rule must reject unmatched requests."
+  }
+}
+
+run "dns_record_targets_tunnel" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      application = {
+        hostname       = "app.example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name = "Example operators"
+            include = {
+              groups = ["example-group"]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = cloudflare_dns_record.this["application"].content == "${cloudflare_zero_trust_tunnel_cloudflared.this.id}.cfargotunnel.com"
+    error_message = "Each DNS record must point to the Tunnel's Cloudflare target."
+  }
+}
+
+run "access_application_attaches_policy" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      application = {
+        hostname       = "app.example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name = "Example operators"
+            include = {
+              emails = ["operator@example.com"]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = cloudflare_zero_trust_access_application.this["application"].policies[0].id == cloudflare_zero_trust_access_policy.this[jsonencode(["application", "operators"])].id && cloudflare_zero_trust_access_application.this["application"].policies[0].precedence == 1
+    error_message = "The Access application must attach its keyed policy at precedence one."
+  }
+}
+
+run "policy_requires_an_include_rule" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      application = {
+        hostname       = "app.example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name    = "Example operators"
+            include = {}
+          }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.services]
+}

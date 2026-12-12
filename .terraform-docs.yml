@@ -1,4 +1,4 @@
-formatter: "markdown table"
+formatter: "markdown document"
 
 sort:
   enabled: true
@@ -16,3 +16,8 @@ settings:
   anchor: false
   html: false
   lockfile: false
+
+sections:
+  hide:
+    - resources
+    - data-sources
