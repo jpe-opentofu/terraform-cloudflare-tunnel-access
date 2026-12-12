@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/compare/v0.1.0...v0.2.0) (2026-12-12)
+
+
+### Features
+
+* support GitHub organization and bypass Access policies ([#3](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/issues/3)) ([d74cf0b](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/commit/d74cf0be2b31b9e5329d0a60d1618508b6c5c53e))
+
 ## 0.1.0 (2026-12-12)
 
 
