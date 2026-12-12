@@ -112,3 +112,65 @@ run "policy_requires_an_include_rule" {
 
   expect_failures = [var.services]
 }
+
+run "github_organization_include" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      application = {
+        hostname       = "app.example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          members = {
+            name = "Organization members"
+            include = {
+              github_organizations = [{
+                name                 = "example-org"
+                identity_provider_id = "example-idp-id"
+              }]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = anytrue([for rule in cloudflare_zero_trust_access_policy.this[jsonencode(["application", "members"])].include : try(rule.github_organization.name == "example-org" && rule.github_organization.identity_provider_id == "example-idp-id", false)])
+    error_message = "A GitHub organization include must carry the organization name and identity provider ID."
+  }
+}
+
+run "bypass_everyone" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      application = {
+        hostname       = "app.example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          login = {
+            name     = "Application login"
+            decision = "bypass"
+            include = {
+              everyone = true
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = cloudflare_zero_trust_access_policy.this[jsonencode(["application", "login"])].decision == "bypass" && anytrue([for rule in cloudflare_zero_trust_access_policy.this[jsonencode(["application", "login"])].include : try(rule.everyone != null, false)])
+    error_message = "A bypass policy can include everyone."
+  }
+}

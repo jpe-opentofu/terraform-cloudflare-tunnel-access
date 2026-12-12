@@ -71,9 +71,14 @@ variable "services" {
       decision         = optional(string, "allow")
       session_duration = optional(string, "24h")
       include = object({
+        everyone      = optional(bool, false)
         emails        = optional(set(string), [])
         email_domains = optional(set(string), [])
         groups        = optional(set(string), [])
+        github_organizations = optional(set(object({
+          name                 = string
+          identity_provider_id = string
+        })), [])
       })
     }))
   }))
@@ -110,10 +115,10 @@ variable "services" {
     condition = alltrue(flatten([
       for service in values(var.services) : [
         for policy in values(service.policies) :
-        contains(["allow", "deny"], policy.decision) &&
-        (length(policy.include.emails) + length(policy.include.email_domains) + length(policy.include.groups)) > 0
+        contains(["allow", "deny", "bypass"], policy.decision) &&
+        (policy.include.everyone || (length(policy.include.emails) + length(policy.include.email_domains) + length(policy.include.groups) + length(policy.include.github_organizations)) > 0)
       ]
     ]))
-    error_message = "Each Access policy must use an allow or deny decision and include at least one email, email domain, or group."
+    error_message = "Each Access policy must use an allow, deny or bypass decision and include everyone or at least one email, email domain, group, or GitHub organization."
   }
 }

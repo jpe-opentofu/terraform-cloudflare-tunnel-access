@@ -69,7 +69,14 @@ resource "cloudflare_zero_trust_access_policy" "this" {
   include = concat(
     [for email in each.value.policy.include.emails : { email = { email = email } }],
     [for domain in each.value.policy.include.email_domains : { email_domain = { domain = domain } }],
-    [for group_id in each.value.policy.include.groups : { group = { id = group_id } }]
+    [for group_id in each.value.policy.include.groups : { group = { id = group_id } }],
+    [for org in each.value.policy.include.github_organizations : {
+      github_organization = {
+        name                 = org.name
+        identity_provider_id = org.identity_provider_id
+      }
+    }],
+    each.value.policy.include.everyone ? [{ everyone = {} }] : []
   )
 }
 
