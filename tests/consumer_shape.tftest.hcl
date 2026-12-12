@@ -13,6 +13,9 @@ variables {
     "app.example.com" = {
       hostname       = "app.example.com"
       origin_service = "http://127.0.0.1:8080"
+      origin_request = {
+        no_tls_verify = true
+      }
       access_on_ingress = {
         team_name = "example-team"
       }
@@ -103,6 +106,7 @@ run "consumer_shape_creates_matching_resources" {
     condition = (
       cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[1].origin_request.access.team_name == "example-team" &&
       cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[1].origin_request.access.required &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[1].origin_request.no_tls_verify &&
       cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[1].origin_request.access.aud_tag == tolist([cloudflare_zero_trust_access_application.this["app.example.com"].aud]) &&
       try(cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[0].origin_request.access, null) == null
     )

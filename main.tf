@@ -64,7 +64,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "this" {
       [
         for service_key in local.ingress_service_keys : {
           hostname = var.services[service_key].hostname
-          path     = var.services[service_key].path == null ? null : "^${var.services[service_key].path}"
+          path     = var.services[service_key].path == null ? null : "^${replace(var.services[service_key].path, "/([.^$|?*+()\\[\\]{}\\\\])/", "\\$1")}"
           service  = var.services[service_key].origin_service
           origin_request = var.services[service_key].access_on_ingress == null ? var.services[service_key].origin_request : merge(var.services[service_key].origin_request, {
             access = {

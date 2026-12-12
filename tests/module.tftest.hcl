@@ -331,3 +331,69 @@ run "single_hostname_service_keeps_dns_service_key" {
     error_message = "A single-service hostname must keep the existing cloudflare_dns_record.this service-key address."
   }
 }
+
+run "path_prefix_is_matched_literally" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      versioned = {
+        hostname       = "app.example.com"
+        path           = "/v1.0+beta"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name    = "Example operators"
+            include = { groups = ["example-group"] }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = cloudflare_zero_trust_tunnel_cloudflared_config.this.config.ingress[0].path == "^/v1\\.0\\+beta"
+    error_message = "Regular-expression characters in a path prefix must be escaped so the prefix matches literally."
+  }
+}
+
+run "shared_hostname_dns_record_is_case_insensitive_and_keyed_by_first_service" {
+  command = plan
+
+  variables {
+    account_id  = "example-account-id"
+    zone_id     = "example-zone-id"
+    tunnel_name = "test-tunnel"
+    services = {
+      b_api = {
+        hostname       = "app.example.com"
+        path           = "/api"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name    = "Example operators"
+            include = { groups = ["example-group"] }
+          }
+        }
+      }
+      a_site = {
+        hostname       = "App.Example.com"
+        origin_service = "http://192.0.2.10:8080"
+        policies = {
+          operators = {
+            name    = "Example operators"
+            include = { groups = ["example-group"] }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = keys(cloudflare_dns_record.this) == ["a_site"]
+    error_message = "Hostnames differing only in case must share one DNS record, keyed by the first service key in sorted order."
+  }
+}
