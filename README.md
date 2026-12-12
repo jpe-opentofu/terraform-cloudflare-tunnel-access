@@ -48,6 +48,31 @@ marks it sensitive. When omitted, Cloudflare generates the tunnel secret.
 The tunnel token output is sensitive. Deliver it to a Cloudflare Tunnel connector using a secret
 store; do not place it in logs or committed configuration.
 
+### Policy includes and decisions
+
+A policy's `decision` is `allow` (the default), `deny` or `bypass`. Its `include` block takes any
+mix of `emails`, `email_domains`, `groups` and `github_organizations`, or `everyone = true`. A GitHub
+organization include needs the ID of the Access identity provider that authenticates it:
+
+```hcl
+policies = {
+  members = {
+    name = "Organization members"
+    include = {
+      github_organizations = [{
+        name                 = "example-org"
+        identity_provider_id = var.github_identity_provider_id
+      }]
+    }
+  }
+  login = {
+    name     = "Application login"
+    decision = "bypass"
+    include  = { everyone = true }
+  }
+}
+```
+
 See [examples/basic](examples/basic) for the smallest service definition and
 [examples/complete](examples/complete) for policy and origin-request options.
 
@@ -116,9 +141,14 @@ map(object({
       decision         = optional(string, "allow")
       session_duration = optional(string, "24h")
       include = object({
+        everyone      = optional(bool, false)
         emails        = optional(set(string), [])
         email_domains = optional(set(string), [])
         groups        = optional(set(string), [])
+        github_organizations = optional(set(object({
+          name                 = string
+          identity_provider_id = string
+        })), [])
       })
     }))
   }))
