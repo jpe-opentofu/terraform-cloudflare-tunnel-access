@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/compare/v0.2.0...v0.3.0) (2026-12-12)
+
+
+### Features
+
+* support path rules, caller-managed DNS, Access on the tunnel and OAuth client registration ([#5](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/issues/5)) ([2828d62](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/commit/2828d62bbf1032a2fc4a7d29dd79ae5e0afd5171))
+
 ## [0.2.0](https://github.com/jpe-opentofu/terraform-cloudflare-tunnel-access/compare/v0.1.0...v0.2.0) (2026-12-12)
 
 
