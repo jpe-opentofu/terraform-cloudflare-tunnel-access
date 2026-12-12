@@ -16,6 +16,11 @@ output "hostnames" {
   }
 }
 
+output "dns_record_target" {
+  description = "CNAME target for DNS records pointing to this Tunnel."
+  value       = "${cloudflare_zero_trust_tunnel_cloudflared.this.id}.cfargotunnel.com"
+}
+
 output "access_application_ids" {
   description = "Cloudflare Access application IDs, keyed by service key."
   value = {

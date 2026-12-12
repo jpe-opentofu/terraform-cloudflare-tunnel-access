@@ -20,6 +20,13 @@ variable "zone_id" {
   }
 }
 
+variable "create_dns_records" {
+  description = "Whether this module creates the proxied DNS records. Set false to create them with a separately scoped provider in the caller."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "tunnel_name" {
   description = "Name assigned to the Cloudflare Tunnel."
   type        = string
@@ -43,8 +50,28 @@ variable "services" {
   description = "Private services to publish. Map keys are stable service identifiers."
   nullable    = false
   type = map(object({
-    hostname       = string
-    origin_service = string
+    hostname                        = string
+    origin_service                  = string
+    path                            = optional(string)
+    access_application_include_path = optional(bool, false)
+    oauth_configuration = optional(object({
+      enabled = bool
+      dynamic_client_registration = optional(object({
+        enabled      = bool
+        allowed_uris = list(string)
+      }))
+    }))
+    access_on_ingress = optional(object({
+      team_name = string
+      required  = optional(bool, true)
+    }))
+    access_application = optional(object({
+      name                      = optional(string)
+      session_duration          = optional(string)
+      auto_redirect_to_identity = optional(bool)
+      allowed_idps              = optional(list(string))
+      app_launcher_visible      = optional(bool)
+    }), {})
     origin_request = optional(object({
       access = optional(object({
         aud_tag   = list(string)
@@ -90,9 +117,9 @@ variable "services" {
 
   validation {
     condition = length(distinct([
-      for service in values(var.services) : lower(service.hostname)
+      for service in values(var.services) : jsonencode([lower(service.hostname), service.path])
     ])) == length(var.services)
-    error_message = "Each service must use a unique hostname."
+    error_message = "Each service must use a unique hostname and path combination."
   }
 
   validation {
@@ -102,6 +129,14 @@ variable "services" {
       can(regex("^[A-Za-z][A-Za-z0-9+.-]*://", service.origin_service))
     ])
     error_message = "Each service hostname must be a DNS name and origin_service must be a URL with a scheme."
+  }
+
+  validation {
+    condition = alltrue([
+      for service in values(var.services) :
+      !service.access_application_include_path || service.path != null
+    ])
+    error_message = "access_application_include_path requires a path."
   }
 
   validation {
