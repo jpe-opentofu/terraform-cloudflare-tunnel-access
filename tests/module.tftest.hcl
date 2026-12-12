@@ -30,7 +30,8 @@ run "tunnel_config_has_catch_all" {
 }
 
 run "dns_record_targets_tunnel" {
-  command = plan
+  # IDs are known only after apply; the mock provider supplies them.
+  command = apply
 
   variables {
     account_id  = "example-account-id"
@@ -59,7 +60,8 @@ run "dns_record_targets_tunnel" {
 }
 
 run "access_application_attaches_policy" {
-  command = plan
+  # IDs are known only after apply; the mock provider supplies them.
+  command = apply
 
   variables {
     account_id  = "example-account-id"
